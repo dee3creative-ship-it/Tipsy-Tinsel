@@ -1,0 +1,36 @@
+# Keeps the RSVP database (Supabase free plan) from idle-pausing before the party.
+# Once a day it reads one row from the same table the invite page reads, with the
+# same public key the page already uses. It writes nothing.
+# It stops pinging on its own after Dec 13, 2026. Delete this file any time to turn it off.
+name: RSVP keep-alive
+
+on:
+  schedule:
+    - cron: "23 14 * * *"   # daily, about 9:23 AM Eastern
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the RSVP table
+        env:
+          SUPABASE_URL: https://pmxcjajzwbrvhbsvedhk.supabase.co
+          SUPABASE_KEY: sb_publishable_aquz8EF9iJo0ZYTNSX9URA_QcmoZllH
+        run: |
+          if [ "$(date -u +%Y%m%d)" -gt 20261213 ]; then
+            echo "Party is over; skipping the ping. Delete this workflow when you like."
+            exit 0
+          fi
+          code=$(curl -sS -o /tmp/body.json -w '%{http_code}' \
+            -H "apikey: $SUPABASE_KEY" \
+            "$SUPABASE_URL/rest/v1/tipsy_rsvps?select=created_at&order=created_at.desc&limit=1")
+          echo "HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "The RSVP database did not answer normally. It may be paused; restore it from the Supabase dashboard."
+            exit 1
+          fi
+          echo "RSVP database is awake."
