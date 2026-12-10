@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Tipsy Tinsel Photo Booth</title>
+<style>
+  :root { --green: #0b3d2e; --gold: #f5d061; --red: #c8102e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--green); color: #fff;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { text-align: center; padding: 28px 16px 8px; }
+  h1 { margin: 0; font-family: Georgia, serif; font-style: italic; color: var(--gold); font-size: clamp(28px, 7vw, 44px); }
+  #status { margin: 8px 0 0; opacity: .8; font-size: 15px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding: 16px; max-width: 1200px; margin: 0 auto; }
+  #grid button { all: unset; cursor: pointer; display: block; aspect-ratio: 9 / 16; border-radius: 10px; overflow: hidden;
+    background: rgba(255,255,255,.08); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  #grid button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  #grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #viewer { position: fixed; inset: 0; background: rgba(5, 25, 18, .96); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; padding: 16px; }
+  #viewer[hidden] { display: none; }
+  #viewer img { max-width: 100%; max-height: calc(100vh - 150px); border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .btn { display: inline-block; background: var(--red); color: #fff; text-decoration: none; font-weight: 700; font-size: 17px;
+    padding: 12px 24px; border-radius: 999px; border: 0; cursor: pointer; font-family: inherit; }
+  .btn.quiet { background: rgba(255,255,255,.15); }
+  .hint { margin: 0; opacity: .75; font-size: 14px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Tipsy Tinsel Photo Booth</h1>
+  <p id="status">Loading photos…</p>
+</header>
+<main id="grid" aria-live="polite"></main>
+
+<div id="viewer" hidden role="dialog" aria-modal="true" aria-label="Photo">
+  <img id="viewerImg" alt="Photo booth picture">
+  <div class="row">
+    <a id="saveBtn" class="btn" href="#" rel="noopener">Download photo</a>
+    <button id="closeBtn" class="btn quiet" type="button">Back to all photos</button>
+  </div>
+  <p class="hint">On iPhone, press and hold the photo, then tap Save to Photos.</p>
+</div>
+
+<script>
+// Where the photos live. The booth laptop fills this in when it serves the page itself.
+const STORAGE_BASE = 'https://hegsthidkjwfhfwdzzhp.supabase.co/storage/v1/object/public/tipsy-tinsel-booth';
+const REFRESH_MS = 30000;
+
+const $ = (id) => document.getElementById(id);
+const grid = $('grid');
+const statusEl = $('status');
+const viewer = $('viewer');
+let photos = [];
+let shownKey = '';
+
+function albumKey() {
+  const m = /([A-Za-z0-9]{16,})/.exec(location.hash.slice(1));
+  return m ? m[1] : '';
+}
+
+function downloadUrl(p) {
+  return `${p.url}?download=${encodeURIComponent(p.name)}`;
+}
+
+function openPhoto(p) {
+  $('viewerImg').src = p.url;
+  $('saveBtn').href = downloadUrl(p);
+  viewer.hidden = false;
+  $('closeBtn').focus();
+}
+
+function closePhoto() {
+  viewer.hidden = true;
+  $('viewerImg').removeAttribute('src');
+}
+
+function render() {
+  const key = photos.map((p) => p.name).join('|');
+  if (key === shownKey) return;
+  shownKey = key;
+  grid.textContent = '';
+  for (const p of [...photos].reverse()) { // newest first
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Open photo');
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.alt = 'Photo booth picture';
+    img.src = p.url;
+    b.appendChild(img);
+    b.addEventListener('click', () => openPhoto(p));
+    grid.appendChild(b);
+  }
+}
+
+async function load() {
+  const album = albumKey();
+  if (!album) {
+    statusEl.textContent = 'This gallery link is missing its ending. Ask the host for the full link.';
+    return;
+  }
+  try {
+    const res = await fetch(`${STORAGE_BASE}/galleries/${album}.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (res.status === 400 || res.status === 404) {
+      statusEl.textContent = 'No photos yet. Check back once the booth is running.';
+      return;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (data.title) { $('title').textContent = data.title; document.title = data.title; }
+    photos = (Array.isArray(data.photos) ? data.photos : [])
+      .filter((p) => p && typeof p.url === 'string' && p.url.startsWith(STORAGE_BASE + '/photos/'));
+    statusEl.textContent = photos.length === 0 ? 'No photos yet. Check back once the booth is running.'
+      : `${photos.length} photo${photos.length === 1 ? '' : 's'}. Tap one to save it.`;
+    render();
+  } catch (err) {
+    console.error(err);
+    if (!photos.length) statusEl.textContent = "Couldn't load the photos. Check your connection and refresh.";
+  }
+}
+
+$('closeBtn').addEventListener('click', closePhoto);
+viewer.addEventListener('click', (e) => { if (e.target === viewer) closePhoto(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !viewer.hidden) closePhoto(); });
+window.addEventListener('hashchange', () => { shownKey = ''; load(); });
+load();
+setInterval(() => { if (viewer.hidden && document.visibilityState === 'visible') load(); }, REFRESH_MS);
+</script>
+</body>
+</html>
