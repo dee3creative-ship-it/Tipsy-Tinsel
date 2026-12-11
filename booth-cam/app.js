@@ -3,8 +3,8 @@
 // 5-second countdown, the photo uploads to the party gallery, and a QR code lets the guest
 // open it on their own phone.
 //
-// Open it with the booth key after the #:  .../booth-cam/#key=XXXX
-// The key is remembered on the iPad and removed from the address bar.
+// Open .../Tipsy-Tinsel/booth-cam/ in Safari. The upload function only takes photos during the
+// party window (and up to a photo cap), so no key is needed in the link.
 //
 // URL options (all optional):
 //   ?mirror=0                  turn off mirroring
@@ -84,20 +84,8 @@ let lastFrameTime = performance.now();
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// ---------------------------------------------------------------- booth key
-// The key lets this page save photos. It is never in the page's code (the repo is public):
-// it comes from the link after the # and is remembered on this iPad.
-const KEY_STORE = 'tt-booth-key';
-function readBoothKey() {
-  const m = /(?:^|[#&])key=([A-Za-z0-9]{16,64})/.exec(location.hash);
-  if (m) {
-    try { localStorage.setItem(KEY_STORE, m[1]); } catch (_) { /* private mode */ }
-    history.replaceState(null, '', location.pathname + location.search);
-    return m[1];
-  }
-  try { return localStorage.getItem(KEY_STORE) || ''; } catch (_) { return ''; }
-}
-const BOOTH_KEY = readBoothKey();
+// An older booth link stored a key on this iPad; it's no longer used.
+try { localStorage.removeItem('tt-booth-key'); } catch (_) { /* private mode */ }
 
 // ---------------------------------------------------------------- status
 let statusTimer = 0;
@@ -876,14 +864,14 @@ function updateQueueBadge() {
 async function uploadOne(item) {
   const res = await fetch(CLOUD.functionUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'image/jpeg', 'x-booth-key': BOOTH_KEY },
+    headers: { 'Content-Type': 'image/jpeg' },
     body: item.bytes,
     signal: AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined,
   });
   let data = {};
   try { data = await res.json(); } catch (_) { /* not JSON */ }
-  if (res.status === 401) {
-    const err = new Error('key');
+  if (res.status === 401 || res.status === 403) {
+    const err = new Error('closed');
     err.fatal = true;
     throw err;
   }
@@ -902,7 +890,7 @@ function retryNow() {
 }
 
 async function pumpQueue() {
-  if (uploading || retryTimer || !BOOTH_KEY) return;
+  if (uploading || retryTimer) return;
   uploading = true;
   while (memoryQueue.size) {
     const item = [...memoryQueue.values()].sort((a, b) => a.takenAt.localeCompare(b.takenAt))[0];
@@ -920,9 +908,9 @@ async function pumpQueue() {
       console.warn('Upload failed, will retry', err);
       uploading = false;
       cloudOk = false;
-      cloudProblem = err.fatal ? 'key' : 'network';
+      cloudProblem = err.fatal ? 'closed' : 'network';
       if (err.fatal) {
-        setStatus('Photos are not uploading: the booth key was not accepted. Reopen the booth link.');
+        setStatus('Photos are not uploading: the party upload window is closed or the gallery is full.');
         return;
       }
       retryDelay = Math.min(60000, retryDelay ? retryDelay * 2 : 4000);
@@ -955,10 +943,9 @@ async function restoreQueue() {
 }
 
 async function checkCloud() {
-  if (!BOOTH_KEY) return 'nokey';
   try {
-    const res = await fetch(CLOUD.functionUrl, { headers: { 'x-booth-key': BOOTH_KEY }, cache: 'no-store' });
-    if (res.status === 401) return 'badkey';
+    const res = await fetch(CLOUD.functionUrl, { cache: 'no-store' });
+    if (res.status === 401 || res.status === 403) return 'closed';
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.ok) return 'ok';
     return 'down';
@@ -1050,7 +1037,7 @@ async function capture() {
 
   let url = '';
   try {
-    url = BOOTH_KEY ? await savePhoto(blob) : '';
+    url = await savePhoto(blob);
   } catch (err) {
     console.error('Save failed', err);
   }
@@ -1061,9 +1048,9 @@ async function capture() {
   } else {
     resultQr.src = qrDataUrl(CLOUD.galleryUrl);
     qrTitle.textContent = 'Your photo is on its way';
-    qrSub.textContent = BOOTH_KEY
-      ? "The Wi-Fi is slow, so scan for the party gallery. Your photo shows up there in a minute or two."
-      : 'Scan for the party gallery. (Photos are not uploading: open the booth link with its key.)';
+    qrSub.textContent = cloudProblem === 'closed'
+      ? 'Scan for the party gallery. (Photos are not uploading: the upload window is closed.)'
+      : "The Wi-Fi is slow, so scan for the party gallery. Your photo shows up there in a minute or two.";
   }
   resultQr.hidden = false;
   doneBtn.hidden = false;
@@ -1187,10 +1174,8 @@ async function init() {
   const cloud = await checkCloud();
   if (cloud === 'ok') {
     startNote.textContent = '✓ Connected to the party gallery. Tap Start, then allow the camera.';
-  } else if (cloud === 'nokey') {
-    startNote.textContent = "⚠️ This link is missing its booth key, so photos won't upload. Open the full booth link.";
-  } else if (cloud === 'badkey') {
-    startNote.textContent = "⚠️ The booth key wasn't accepted, so photos won't upload. Open the full booth link.";
+  } else if (cloud === 'closed') {
+    startNote.textContent = "⚠️ The party gallery isn't taking photos right now (outside party hours or full).";
   } else {
     startNote.textContent = "⚠️ Can't reach the party gallery right now. Photos will be kept on this iPad and upload once the Wi-Fi works.";
   }
