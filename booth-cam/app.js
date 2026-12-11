@@ -7,7 +7,7 @@
 // party window (and up to a photo cap), so no key is needed in the link.
 //
 // URL options (all optional):
-//   ?mirror=0                  turn off mirroring
+//   ?mirror=0 | ?mirror=1      turn mirroring off or on (or tap Flip on the booth screen)
 //   ?rotate=90                 rotate the camera image 0 | 90 | 180 | 270
 //   ?countdown=3               countdown seconds (default 5)
 //   ?test=1                    use a stand-in picture instead of the camera (for checking the page)
@@ -24,6 +24,10 @@ const CLOUD = {
   waitMs: 9000, // how long a guest waits for the upload before we show the gallery QR instead
 };
 
+function savedMirror() {
+  try { return localStorage.getItem('tt-booth-mirror'); } catch (_) { return null; }
+}
+
 const CONFIG = {
   lite: false,
   viewMaxLong: 1920, // on-screen preview, long side in pixels
@@ -35,14 +39,15 @@ const CONFIG = {
   title: params.get('title') || 'Tipsy Tinsel',
   subtitle: params.get('subtitle') || 'Happy Holidays 2026',
   rotate: [0, 90, 180, 270].includes(Number(params.get('rotate'))) ? Number(params.get('rotate')) : 0,
-  mirror: params.get('mirror') !== '0',
+  // Mirror like a mirror by default. The Flip button on screen switches it and the iPad remembers.
+  mirror: params.has('mirror') ? params.get('mirror') !== '0' : savedMirror() !== '0',
   captureLong: 1920, // saved photo, long side in pixels; the short side follows the screen shape
   detectIntervalMs: 100,
   holdMs: 800,
   missGraceMs: 150,
   victoryMinScore: 0.6,
   countdownFrom: Math.min(10, Math.max(1, Number(params.get('countdown')) || 5)),
-  reviewMs: 12000,
+  reviewMs: 24000, // time on the QR screen; Done ends it sooner
 };
 const LITE = false;
 
@@ -785,8 +790,30 @@ function fallbackHoHoHo() {
   speakHoHoHo();
 }
 
+// A recorded "Ho, ho, ho" (santa-hohoho.mp3 next to this page) sounds far better than the
+// built-in voice. It is loaded once into Web Audio during the Start tap so Safari lets it play later.
+let santaBuffer = null;
+let santaLoading = null;
+function loadSanta() {
+  if (santaLoading) return santaLoading;
+  const ctx = ensureAudio();
+  santaLoading = fetch('santa-hohoho.mp3?v=5')
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`santa ${r.status}`))))
+    .then((buf) => new Promise((resolve, reject) => ctx.decodeAudioData(buf, resolve, reject)))
+    .then((decoded) => { santaBuffer = decoded; })
+    .catch((err) => { console.warn('No Santa recording, using the built-in voice', err); });
+  return santaLoading;
+}
+
 function playHoHoHo() {
-  fallbackHoHoHo();
+  if (!santaBuffer) return fallbackHoHoHo();
+  const ctx = ensureAudio();
+  const src = ctx.createBufferSource();
+  src.buffer = santaBuffer;
+  const g = ctx.createGain();
+  g.gain.value = 1;
+  src.connect(g).connect(ctx.destination);
+  src.start(ctx.currentTime + 0.02);
 }
 
 // Safari only plays sound after a tap; this runs inside the Start tap.
@@ -797,6 +824,7 @@ function unlockAudio() {
   s.buffer = b;
   s.connect(ctx.destination);
   s.start(0);
+  loadSanta();
   if ('speechSynthesis' in window) {
     speechSynthesis.getVoices();
     const u = new SpeechSynthesisUtterance(' ');
@@ -978,6 +1006,7 @@ async function startSequence() {
   holdStartedAt = 0;
   setHold(0);
   hud.classList.add('hidden');
+  $('flip').hidden = true;
   queueEl.classList.remove('show');
 
   for (let n = CONFIG.countdownFrom; n >= 1; n--) {
@@ -1084,6 +1113,7 @@ function resetBooth() {
     previewUrl = '';
   }
   hud.classList.remove('hidden');
+  $('flip').hidden = false;
   holdStartedAt = 0;
   lastVictoryAt = 0;
   setHold(0);
@@ -1161,6 +1191,13 @@ document.addEventListener('visibilitychange', async () => {
 startBtn.addEventListener('click', begin);
 snapBtn.addEventListener('click', (e) => { e.stopPropagation(); snap(); });
 doneBtn.addEventListener('click', () => { if (reviewDone) reviewDone(); });
+$('flip').addEventListener('click', (e) => {
+  e.stopPropagation();
+  CONFIG.mirror = !CONFIG.mirror;
+  try { localStorage.setItem('tt-booth-mirror', CONFIG.mirror ? '1' : '0'); } catch (_) { /* private mode */ }
+  $('flip').setAttribute('aria-pressed', String(CONFIG.mirror));
+});
+$('flip').setAttribute('aria-pressed', String(CONFIG.mirror));
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();

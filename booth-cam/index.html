@@ -14,12 +14,14 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" type="image/png" href="icon-192.png">
   <title>Tipsy Tinsel Photo Booth</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <div id="stage">
     <video id="video" playsinline muted autoplay></video>
     <canvas id="view"></canvas>
+
+    <button id="flip" type="button" aria-label="Flip the camera left to right">⇄ Flip</button>
 
     <div id="queue" role="status"></div>
 
@@ -56,6 +58,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>

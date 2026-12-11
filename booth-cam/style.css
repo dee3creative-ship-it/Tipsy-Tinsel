@@ -34,6 +34,23 @@ button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
 #video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
+/* Small Flip button (mirror the camera), top right inside the frame */
+#flip {
+  position: absolute;
+  top: calc(15 * var(--ch) + env(safe-area-inset-top, 0px));
+  right: calc(7 * var(--cw));
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(0, 0, 0, .35);
+  border: 2px solid rgba(255, 255, 255, .55);
+  border-radius: 999px;
+  opacity: .75;
+}
+#flip:active { transform: scale(.94); }
+
 /* Idle HUD */
 #hud {
   position: absolute;
@@ -238,3 +255,4 @@ button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
 #startBtn:active { transform: translateY(3px); box-shadow: 0 3px 0 #a8801a; }
 #startBtn:disabled { opacity: .7; }
 #startNote { font-size: 19px; line-height: 1.4; }
+#flip[hidden] { display: none; }
