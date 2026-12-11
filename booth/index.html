@@ -15,10 +15,10 @@
   h1 { margin: 0; font-family: Georgia, serif; font-style: italic; color: var(--gold); font-size: clamp(28px, 7vw, 44px); }
   #status { margin: 8px 0 0; opacity: .8; font-size: 15px; }
   #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding: 16px; max-width: 1200px; margin: 0 auto; }
-  #grid button { all: unset; cursor: pointer; display: block; aspect-ratio: 9 / 16; border-radius: 10px; overflow: hidden;
+  #grid button { all: unset; cursor: pointer; display: block; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden;
     background: rgba(255,255,255,.08); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
   #grid button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-  #grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #grid img { width: 100%; height: 100%; object-fit: contain; display: block; } /* portrait and landscape photos both show whole */
   #viewer { position: fixed; inset: 0; background: rgba(5, 25, 18, .96); display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 14px; padding: 16px; }
   #viewer[hidden] { display: none; }

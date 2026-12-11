@@ -8,19 +8,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Photo Booth">
+  <meta name="apple-mobile-web-app-title" content="Tipsy Booth">
   <meta name="theme-color" content="#062419">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
   <title>Tipsy Tinsel Photo Booth</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
-  <aside id="sideLeft" class="side" aria-hidden="true">
-    <div class="side-title">Tipsy Tinsel<br>Photo Booth</div>
-    <div class="side-step">✌️ Hold up a peace sign</div>
-    <div class="side-step">or tap the red button</div>
-    <div class="side-step">Scan the code to get your photo</div>
-  </aside>
-
   <div id="stage">
     <video id="video" playsinline muted autoplay></video>
     <canvas id="view"></canvas>
@@ -52,11 +48,6 @@
     <div id="status" role="status"></div>
   </div>
 
-  <aside id="sideRight" class="side" aria-hidden="true">
-    <img id="galleryQr" alt="">
-    <div class="side-step">Scan for every photo from tonight</div>
-  </aside>
-
   <div id="start">
     <div class="start-card">
       <div class="start-title">Tipsy Tinsel Photo Booth</div>
@@ -65,6 +56,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>

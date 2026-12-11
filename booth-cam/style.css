@@ -17,70 +17,29 @@ html, body {
 :root {
   --ch: 1vh;   /* 1% of stage height (set by app.js) */
   --cw: .5625vh;
-  --side: 0px; /* width of the space beside the stage */
+  --sh: 1vh;   /* 1% of screen height */
+  --sw: 1vw;   /* 1% of screen width */
 }
 
 button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
 
-/* 9:16 portrait stage, as large as the screen allows */
+/* The stage fills the whole screen, portrait or landscape */
 #stage {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  inset: 0;
   overflow: hidden;
   background: #000;
-  box-shadow: 0 0 calc(4 * var(--ch)) rgba(0, 0, 0, .6);
 }
 
 #video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-
-/* Side panels: only when the iPad is sideways and there's room beside the photo */
-.side {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: var(--side);
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: calc(2.4 * var(--ch));
-  padding: calc(3 * var(--ch)) calc(2 * var(--ch));
-  text-align: center;
-}
-#sideLeft { left: 0; }
-#sideRight { right: 0; }
-body.wide .side { display: flex; }
-.side-title {
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 900;
-  font-size: calc(5.2 * var(--ch));
-  line-height: 1.1;
-  color: #f5d061;
-  text-shadow: 0 calc(.3 * var(--ch)) 0 #7a0010;
-}
-.side-step {
-  font-size: calc(2.7 * var(--ch));
-  font-weight: 700;
-  max-width: 18em;
-}
-#galleryQr {
-  width: min(calc(var(--side) - 6 * var(--ch)), calc(32 * var(--ch)));
-  aspect-ratio: 1;
-  background: #fff;
-  border-radius: calc(1.5 * var(--ch));
-  border: calc(.6 * var(--ch)) solid #f5d061;
-}
 
 /* Idle HUD */
 #hud {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(19 * var(--ch));
+  bottom: calc(19 * var(--ch) + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -177,8 +136,10 @@ body.wide .side { display: flex; }
 }
 #result[hidden] { display: none; }
 #resultPhoto {
-  height: calc(52 * var(--ch));
-  width: calc(29.25 * var(--ch));
+  height: calc(52 * var(--sh));
+  width: auto;
+  max-width: calc(86 * var(--sw));
+  object-fit: contain;
   border: calc(.9 * var(--ch)) solid #fff;
   border-radius: calc(.6 * var(--ch));
   box-shadow: 0 calc(2 * var(--ch)) calc(5 * var(--ch)) rgba(0, 0, 0, .6);
@@ -234,8 +195,8 @@ body.wide .side { display: flex; }
   transition: opacity .3s;
   pointer-events: none;
 }
-#status { top: calc(11 * var(--ch)); }
-#queue { top: calc(16 * var(--ch)); }
+#status { top: calc(11 * var(--ch) + env(safe-area-inset-top, 0px)); }
+#queue { top: calc(16 * var(--ch) + env(safe-area-inset-top, 0px)); }
 #status.show, #queue.show { opacity: 1; }
 
 /* Start screen (one tap unlocks the camera and sound on iPad) */
