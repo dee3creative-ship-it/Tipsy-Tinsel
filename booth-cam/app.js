@@ -26,7 +26,7 @@ const CLOUD = {
 
 const CONFIG = {
   lite: false,
-  viewMaxWidth: 1080,
+  viewMaxLong: 1920, // on-screen preview, long side in pixels
   renderFps: 60,
   snowCount: 150,
   numHands: 2,
@@ -36,8 +36,7 @@ const CONFIG = {
   subtitle: params.get('subtitle') || 'Happy Holidays 2026',
   rotate: [0, 90, 180, 270].includes(Number(params.get('rotate'))) ? Number(params.get('rotate')) : 0,
   mirror: params.get('mirror') !== '0',
-  captureWidth: 1080,
-  captureHeight: 1920,
+  captureLong: 1920, // saved photo, long side in pixels; the short side follows the screen shape
   detectIntervalMs: 100,
   holdMs: 800,
   missGraceMs: 150,
@@ -248,7 +247,7 @@ const flakeSprite = (() => {
 })();
 
 function drawSnow(ctx, W, H) {
-  const s = W / 1080;
+  const s = Math.min(W, H) / 1080; // scale by the short side so portrait and landscape match
   ctx.save();
   for (const f of flakes) {
     const r = f.r * s;
@@ -336,7 +335,7 @@ function drawLights(ctx, W, b, s) {
   const right = W - b - 40 * s;
   const y0 = b + 8 * s;
   const sag = 38 * s;
-  const spans = 4;
+  const spans = Math.max(4, Math.round((right - left) / (240 * s))); // more bulbs on a wide (landscape) frame
   const spanW = (right - left) / spans;
   ctx.lineWidth = 4 * s;
   ctx.strokeStyle = '#4a5059';
@@ -388,7 +387,7 @@ function fitText(ctx, text, maxWidth, startPx, fontTemplate) {
 }
 
 function drawFrame(ctx, W, H) {
-  const s = W / 1080;
+  const s = Math.min(W, H) / 1080; // scale by the short side so portrait and landscape match
   const b = 54 * s; // border thickness
 
   // Silver border: brushed-silver base with darker silver diagonal stripes, clipped to the border ring.
@@ -469,7 +468,7 @@ try {
 } catch (_) { /* very old browser: Georgia italic fallback */ }
 
 function drawStamp(ctx, W, H) {
-  const s = W / 1080;
+  const s = Math.min(W, H) / 1080; // scale by the short side so portrait and landscape match
   const b = 54 * s;
   const right = W - b - 64 * s;
   const baseline = H - b - 165 * s; // the angled text's low left end still clears the bottom border
@@ -506,30 +505,40 @@ function drawStamp(ctx, W, H) {
 // ---------------------------------------------------------------- display loop
 const stage = $('stage');
 
-// Fit a 9:16 stage to the screen (portrait or landscape iPad) and expose its size to CSS.
+// Fill the whole screen (portrait or landscape iPad) and expose its size to CSS.
 function layoutStage() {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const h = Math.min(vh, (vw * 16) / 9);
-  const w = (h * 9) / 16;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
   stage.style.width = `${w}px`;
   stage.style.height = `${h}px`;
   const root = document.documentElement.style;
-  root.setProperty('--ch', `${h / 100}px`);
-  root.setProperty('--cw', `${w / 100}px`);
-  root.setProperty('--side', `${Math.max(0, (vw - w) / 2)}px`);
-  document.body.classList.toggle('wide', vw - w > 260);
+  root.setProperty('--ch', `${Math.min(h, (w * 16) / 9) / 100}px`); // text and buttons keep their 9:16 size
+  root.setProperty('--cw', `${Math.min(w, (h * 9) / 16) / 100}px`);
+  root.setProperty('--sh', `${h / 100}px`);
+  root.setProperty('--sw', `${w / 100}px`);
 }
 
 function resizeView() {
   layoutStage();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = Math.min(CONFIG.viewMaxWidth, Math.round(stage.clientWidth * dpr));
-  const h = Math.round((w * 16) / 9);
+  const sw = stage.clientWidth;
+  const sh = stage.clientHeight || 1;
+  // Long side at most CONFIG.viewMaxLong pixels, same shape as the screen.
+  const k = Math.min(1, CONFIG.viewMaxLong / (Math.max(sw, sh) * dpr)) * dpr;
+  const w = Math.max(1, Math.round(sw * k));
+  const h = Math.max(1, Math.round(sh * k));
   if (view.width !== w || view.height !== h) {
     view.width = w;
     view.height = h;
   }
+}
+
+// Photo size: long side CONFIG.captureLong pixels, same shape as the screen (portrait or landscape).
+function captureSize() {
+  const sw = stage.clientWidth || 9;
+  const sh = stage.clientHeight || 16;
+  const L = CONFIG.captureLong;
+  return sh >= sw ? [Math.round((L * sw) / sh), L] : [L, Math.round((L * sh) / sw)];
 }
 
 let lastRenderAt = 0;
@@ -998,8 +1007,7 @@ function canvasToPhotoBlob(canvas) {
 
 let previewUrl = '';
 function renderPhoto() {
-  const W = CONFIG.captureWidth;
-  const H = CONFIG.captureHeight;
+  const [W, H] = captureSize();
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -1169,7 +1177,7 @@ async function init() {
   initSnow();
   resizeView();
   requestAnimationFrame(renderLoop);
-  $('galleryQr').src = qrDataUrl(CLOUD.galleryUrl);
+  if ($('galleryQr')) $('galleryQr').src = qrDataUrl(CLOUD.galleryUrl);
   restoreQueue();
   const cloud = await checkCloud();
   if (cloud === 'ok') {
