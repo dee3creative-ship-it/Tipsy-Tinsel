@@ -490,10 +490,59 @@ function getFrame(W, H) {
     c.width = W;
     c.height = H;
     drawFrame(c.getContext('2d'), W, H);
+    drawStamp(c.getContext('2d'), W, H);
     if (frameCache.size > 3) frameCache.clear();
     frameCache.set(key, c);
   }
   return c;
+}
+
+// ---------------------------------------------------------------- "Tipsy Tinsel '26" stamp
+// Silver italic wordmark, angled in the bottom-right corner just above the banner. Baked into
+// every saved photo (and shown live). Font: Playfair Display Italic (SIL OFL), served with the page.
+const STAMP_TEXT = 'Tipsy Tinsel ’26';
+const STAMP_FAMILY = 'TipsyStamp';
+let stampFontReady = Promise.resolve();
+try {
+  const face = new FontFace(STAMP_FAMILY, "url('playfair-display-italic.woff2') format('woff2')", { style: 'italic', weight: '400' });
+  document.fonts.add(face);
+  stampFontReady = face.load().then(() => frameCache.clear()).catch((err) => console.warn('Stamp font failed, using Georgia', err));
+} catch (_) { /* very old browser: Georgia italic fallback */ }
+
+function drawStamp(ctx, W, H) {
+  const s = W / 1080;
+  const b = 54 * s;
+  const bannerTop = H - b - 230 * s - 40 * s;
+  const right = W - b - 64 * s;
+  const baseline = bannerTop - 150 * s; // high enough that the angled text clears the banner
+  const font = (px) => `italic 400 ${px}px ${STAMP_FAMILY}, Georgia, "Times New Roman", serif`;
+  const px = fitText(ctx, STAMP_TEXT, 640 * s, 104 * s, font);
+  ctx.save();
+  ctx.translate(right, baseline);
+  ctx.rotate((-9 * Math.PI) / 180);
+  ctx.font = font(px);
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  const w = ctx.measureText(STAMP_TEXT).width;
+  const silver = ctx.createLinearGradient(-w, -px, 0, 0);
+  silver.addColorStop(0, '#9da4ae');
+  silver.addColorStop(0.45, '#d9dde3');
+  silver.addColorStop(1, '#ffffff');
+  // Soft dark glow so the thin strokes read on bright or busy backgrounds
+  ctx.fillStyle = 'rgba(40, 10, 32, .9)';
+  for (const [blur, alpha] of [[22, 0.8], [7, 0.9]]) {
+    ctx.shadowColor = `rgba(20, 6, 18, ${alpha})`;
+    ctx.shadowBlur = blur * s;
+    ctx.shadowOffsetY = 4 * s;
+    ctx.fillText(STAMP_TEXT, 0, 0);
+  }
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 3 * s;
+  ctx.strokeStyle = 'rgba(40, 10, 32, .55)';
+  ctx.strokeText(STAMP_TEXT, 0, 0);
+  ctx.fillStyle = silver;
+  ctx.fillText(STAMP_TEXT, 0, 0);
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------- display loop
@@ -959,6 +1008,7 @@ function snap() {
 async function startSequence() {
   if (state !== 'idle') return; // ignore triggers while busy
   state = 'countdown';
+  await Promise.race([stampFontReady, sleep(2000)]);
   holdStartedAt = 0;
   setHold(0);
   hud.classList.add('hidden');
