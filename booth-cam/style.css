@@ -1,0 +1,279 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, #145c43 0%, #0b3d2e 55%, #062419 100%);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #fff;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+:root {
+  --ch: 1vh;   /* 1% of stage height (set by app.js) */
+  --cw: .5625vh;
+  --side: 0px; /* width of the space beside the stage */
+}
+
+button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
+
+/* 9:16 portrait stage, as large as the screen allows */
+#stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 0 calc(4 * var(--ch)) rgba(0, 0, 0, .6);
+}
+
+#video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Side panels: only when the iPad is sideways and there's room beside the photo */
+.side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--side);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(2.4 * var(--ch));
+  padding: calc(3 * var(--ch)) calc(2 * var(--ch));
+  text-align: center;
+}
+#sideLeft { left: 0; }
+#sideRight { right: 0; }
+body.wide .side { display: flex; }
+.side-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 900;
+  font-size: calc(5.2 * var(--ch));
+  line-height: 1.1;
+  color: #f5d061;
+  text-shadow: 0 calc(.3 * var(--ch)) 0 #7a0010;
+}
+.side-step {
+  font-size: calc(2.7 * var(--ch));
+  font-weight: 700;
+  max-width: 18em;
+}
+#galleryQr {
+  width: min(calc(var(--side) - 6 * var(--ch)), calc(32 * var(--ch)));
+  aspect-ratio: 1;
+  background: #fff;
+  border-radius: calc(1.5 * var(--ch));
+  border: calc(.6 * var(--ch)) solid #f5d061;
+}
+
+/* Idle HUD */
+#hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(19 * var(--ch));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.6 * var(--ch));
+  transition: opacity .3s;
+}
+#hud.hidden { opacity: 0; pointer-events: none; }
+
+#hint {
+  font-size: calc(2.7 * var(--ch));
+  font-weight: 800;
+  padding: calc(1 * var(--ch)) calc(2.6 * var(--ch));
+  border-radius: 999px;
+  background: rgba(11, 61, 46, .8);
+  border: calc(.35 * var(--ch)) solid #f5d061;
+  text-shadow: 0 calc(.3 * var(--ch)) calc(.8 * var(--ch)) rgba(0, 0, 0, .5);
+  white-space: nowrap;
+}
+
+#snap {
+  width: calc(14 * var(--ch));
+  height: calc(14 * var(--ch));
+  min-width: 88px;
+  min-height: 88px;
+  border-radius: 50%;
+  border: calc(.9 * var(--ch)) solid #fff;
+  background: radial-gradient(circle at 35% 30%, #ff5a6e, #c8102e 60%, #7a0010);
+  box-shadow: 0 0 0 calc(.6 * var(--ch)) #f5d061, 0 calc(1.2 * var(--ch)) calc(3 * var(--ch)) rgba(0, 0, 0, .55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  animation: pulse 2.2s ease-in-out infinite;
+}
+#snap span { font-size: calc(5.6 * var(--ch)); line-height: 1; }
+#snap:active { transform: scale(.92); }
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+#hold {
+  width: calc(70 * var(--cw));
+  height: calc(2.4 * var(--ch));
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .55);
+  border: calc(.3 * var(--ch)) solid rgba(255, 255, 255, .85);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity .15s;
+}
+#hold.active { opacity: 1; }
+#holdFill { height: 100%; width: 0%; background: linear-gradient(90deg, #c8102e, #f5d061, #1f8a4c); transition: width .1s linear; }
+
+/* Countdown */
+#countdown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 900;
+  font-size: calc(55 * var(--ch));
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: calc(1 * var(--ch)) #c8102e;
+  text-shadow: 0 0 calc(4 * var(--ch)) rgba(245, 208, 97, .9), 0 calc(1.5 * var(--ch)) calc(3 * var(--ch)) rgba(0, 0, 0, .6);
+}
+#countdown.tick { animation: pop 1s ease-out forwards; }
+@keyframes pop {
+  0% { transform: scale(1.6); opacity: 0; }
+  15% { transform: scale(1); opacity: 1; }
+  80% { transform: scale(.92); opacity: 1; }
+  100% { transform: scale(.7); opacity: 0; }
+}
+
+#flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#flash.go { animation: flash .7s ease-out forwards; }
+@keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Result screen */
+#result {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 30%, #145c43 0%, #0b3d2e 55%, #062419 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(2 * var(--ch));
+  padding: calc(3 * var(--ch));
+}
+#result[hidden] { display: none; }
+#resultPhoto {
+  height: calc(52 * var(--ch));
+  width: calc(29.25 * var(--ch));
+  border: calc(.9 * var(--ch)) solid #fff;
+  border-radius: calc(.6 * var(--ch));
+  box-shadow: 0 calc(2 * var(--ch)) calc(5 * var(--ch)) rgba(0, 0, 0, .6);
+  transform: rotate(-2deg);
+  animation: drop .6s cubic-bezier(.2, .9, .3, 1.2);
+}
+@keyframes drop {
+  from { transform: translateY(calc(-20 * var(--ch))) rotate(-8deg); opacity: 0; }
+  to { transform: rotate(-2deg); opacity: 1; }
+}
+#qrCard {
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--cw));
+  background: #fff;
+  color: #0b3d2e;
+  border-radius: calc(2 * var(--ch));
+  padding: calc(1.6 * var(--ch)) calc(3 * var(--cw));
+  border: calc(.5 * var(--ch)) solid #f5d061;
+  box-shadow: 0 calc(1 * var(--ch)) calc(3 * var(--ch)) rgba(0, 0, 0, .5);
+  max-width: calc(92 * var(--cw));
+}
+#resultQr { width: calc(22 * var(--ch)); height: calc(22 * var(--ch)); image-rendering: pixelated; flex: none; }
+#resultQr[hidden] { display: none; }
+#qrTitle { font-size: calc(2.6 * var(--ch)); font-weight: 900; color: #c8102e; }
+#qrSub { font-size: calc(1.6 * var(--ch)); margin-top: calc(.6 * var(--ch)); }
+#done {
+  font-size: calc(2.2 * var(--ch));
+  font-weight: 800;
+  color: #fff;
+  background: rgba(255, 255, 255, .16);
+  border: calc(.3 * var(--ch)) solid rgba(255, 255, 255, .6);
+  border-radius: 999px;
+  padding: calc(1 * var(--ch)) calc(5 * var(--ch));
+  min-height: 44px;
+}
+#done[hidden] { display: none; }
+#resultBar { width: calc(60 * var(--cw)); height: calc(1 * var(--ch)); background: rgba(255, 255, 255, .2); border-radius: 999px; overflow: hidden; }
+#resultBarFill { height: 100%; width: 100%; background: #f5d061; }
+
+/* Small notes on the stage */
+#status, #queue {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: calc(1.6 * var(--ch));
+  padding: calc(.6 * var(--ch)) calc(1.6 * var(--ch));
+  border-radius: calc(1.6 * var(--ch));
+  background: rgba(0, 0, 0, .65);
+  text-align: center;
+  max-width: calc(90 * var(--cw));
+  opacity: 0;
+  transition: opacity .3s;
+  pointer-events: none;
+}
+#status { top: calc(11 * var(--ch)); }
+#queue { top: calc(16 * var(--ch)); }
+#status.show, #queue.show { opacity: 1; }
+
+/* Start screen (one tap unlocks the camera and sound on iPad) */
+#start {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 36, 25, .92);
+  padding: 24px;
+  z-index: 10;
+}
+#start[hidden] { display: none; }
+.start-card {
+  text-align: center;
+  padding: 40px 36px;
+  border-radius: 28px;
+  border: 6px solid #f5d061;
+  background: #c8102e;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+.start-title { font-family: Georgia, serif; font-style: italic; font-weight: 900; font-size: 44px; line-height: 1.1; }
+#startBtn {
+  font-size: 30px;
+  font-weight: 900;
+  color: #0b3d2e;
+  background: #f5d061;
+  border: 0;
+  border-radius: 999px;
+  padding: 20px 48px;
+  box-shadow: 0 6px 0 #a8801a;
+}
+#startBtn:active { transform: translateY(3px); box-shadow: 0 3px 0 #a8801a; }
+#startBtn:disabled { opacity: .7; }
+#startNote { font-size: 19px; line-height: 1.4; }
