@@ -797,7 +797,7 @@ let santaLoading = null;
 function loadSanta() {
   if (santaLoading) return santaLoading;
   const ctx = ensureAudio();
-  santaLoading = fetch('santa-hohoho.mp3?v=5')
+  santaLoading = fetch('santa-hohoho.mp3?v=6')
     .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`santa ${r.status}`))))
     .then((buf) => new Promise((resolve, reject) => ctx.decodeAudioData(buf, resolve, reject)))
     .then((decoded) => { santaBuffer = decoded; })
