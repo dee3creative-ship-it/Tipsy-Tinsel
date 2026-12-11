@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Photo Booth">
+  <meta name="theme-color" content="#062419">
+  <title>Tipsy Tinsel Photo Booth</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside id="sideLeft" class="side" aria-hidden="true">
+    <div class="side-title">Tipsy Tinsel<br>Photo Booth</div>
+    <div class="side-step">✌️ Hold up a peace sign</div>
+    <div class="side-step">or tap the red button</div>
+    <div class="side-step">Scan the code to get your photo</div>
+  </aside>
+
+  <div id="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="view"></canvas>
+
+    <div id="queue" role="status"></div>
+
+    <div id="hud">
+      <div id="hint">✌️ Peace sign or tap the button</div>
+      <div id="hold"><div id="holdFill"></div></div>
+      <button id="snap" type="button" aria-label="Take a photo"><span>📸</span></button>
+    </div>
+
+    <div id="countdown" aria-live="assertive"></div>
+    <div id="flash"></div>
+
+    <div id="result" hidden>
+      <img id="resultPhoto" alt="Your photo">
+      <div id="qrCard">
+        <img id="resultQr" alt="QR code to get your photo" hidden>
+        <div id="qrText">
+          <div id="qrTitle">Saving your photo…</div>
+          <div id="qrSub">Point your phone camera here to get your photo</div>
+        </div>
+      </div>
+      <button id="done" type="button" hidden>Done</button>
+      <div id="resultBar"><div id="resultBarFill"></div></div>
+    </div>
+
+    <div id="status" role="status"></div>
+  </div>
+
+  <aside id="sideRight" class="side" aria-hidden="true">
+    <img id="galleryQr" alt="">
+    <div class="side-step">Scan for every photo from tonight</div>
+  </aside>
+
+  <div id="start">
+    <div class="start-card">
+      <div class="start-title">Tipsy Tinsel Photo Booth</div>
+      <button id="startBtn" type="button">Start the booth</button>
+      <div id="startNote">Checking the party gallery…</div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
