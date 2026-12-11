@@ -7,8 +7,6 @@
 // The key is remembered on the iPad and removed from the address bar.
 //
 // URL options (all optional):
-//   ?title=Tipsy%20Tinsel      banner title on the photo frame
-//   ?subtitle=Happy%20Holidays banner subtitle
 //   ?mirror=0                  turn off mirroring
 //   ?rotate=90                 rotate the camera image 0 | 90 | 180 | 270
 //   ?countdown=3               countdown seconds (default 5)
@@ -345,7 +343,7 @@ function drawHolly(ctx, x, y, s, flip) {
 }
 
 function drawLights(ctx, W, b, s) {
-  const colors = ['#ff3b3b', '#ffd23b', '#3bff7a', '#3bb8ff', '#ff6bd6'];
+  const colors = ['#ffffff', '#dfe7f0', '#fff6e0', '#cfd9e6']; // silver and warm-white bulbs
   const left = b + 40 * s;
   const right = W - b - 40 * s;
   const y0 = b + 8 * s;
@@ -353,7 +351,7 @@ function drawLights(ctx, W, b, s) {
   const spans = 4;
   const spanW = (right - left) / spans;
   ctx.lineWidth = 4 * s;
-  ctx.strokeStyle = '#1b2a1f';
+  ctx.strokeStyle = '#4a5059';
   ctx.beginPath();
   for (let i = 0; i < spans; i++) {
     const x1 = left + i * spanW;
@@ -403,17 +401,25 @@ function fitText(ctx, text, maxWidth, startPx, fontTemplate) {
 
 function drawFrame(ctx, W, H) {
   const s = W / 1080;
-  const b = 54 * s; // candy-cane border thickness
+  const b = 54 * s; // border thickness
 
-  // Candy-cane border: white base with red diagonal stripes, clipped to the border ring.
+  // Silver border: brushed-silver base with darker silver diagonal stripes, clipped to the border ring.
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.rect(b, b, W - 2 * b, H - 2 * b);
   ctx.clip('evenodd');
-  ctx.fillStyle = '#ffffff';
+  const base = ctx.createLinearGradient(0, 0, W, H);
+  base.addColorStop(0, '#f4f6f8');
+  base.addColorStop(0.5, '#d5dae0');
+  base.addColorStop(1, '#f4f6f8');
+  ctx.fillStyle = base;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#c8102e';
+  const stripeFill = ctx.createLinearGradient(0, 0, W, H);
+  stripeFill.addColorStop(0, '#a9b0b9');
+  stripeFill.addColorStop(0.5, '#7d858f');
+  stripeFill.addColorStop(1, '#a9b0b9');
+  ctx.fillStyle = stripeFill;
   const stripe = 34 * s;
   for (let x = -H; x < W + H; x += stripe * 2) {
     ctx.beginPath();
@@ -426,59 +432,24 @@ function drawFrame(ctx, W, H) {
   }
   ctx.restore();
 
-  // Gold and green inner trim
-  const gold = ctx.createLinearGradient(0, 0, W, H);
-  gold.addColorStop(0, '#fff2b0');
-  gold.addColorStop(0.5, '#d4a72c');
-  gold.addColorStop(1, '#fff2b0');
+  // Bright silver and dark pewter inner trim
+  const silver = ctx.createLinearGradient(0, 0, W, H);
+  silver.addColorStop(0, '#ffffff');
+  silver.addColorStop(0.5, '#9aa2ac');
+  silver.addColorStop(1, '#ffffff');
   ctx.lineWidth = 10 * s;
-  ctx.strokeStyle = gold;
+  ctx.strokeStyle = silver;
   ctx.strokeRect(b + 5 * s, b + 5 * s, W - 2 * b - 10 * s, H - 2 * b - 10 * s);
   ctx.lineWidth = 4 * s;
-  ctx.strokeStyle = '#0b3d2e';
+  ctx.strokeStyle = '#3a3f47';
   ctx.strokeRect(b + 12 * s, b + 12 * s, W - 2 * b - 24 * s, H - 2 * b - 24 * s);
 
   // String lights across the top
   drawLights(ctx, W, b, s);
 
-  // Bottom banner
-  const bannerH = 230 * s;
-  const bx = b + 60 * s;
-  const bw = W - 2 * b - 120 * s;
-  const by = H - b - bannerH - 40 * s;
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.45)';
-  ctx.shadowBlur = 24 * s;
-  ctx.shadowOffsetY = 8 * s;
-  roundRectPath(ctx, bx, by, bw, bannerH, 36 * s);
-  const bannerFill = ctx.createLinearGradient(0, by, 0, by + bannerH);
-  bannerFill.addColorStop(0, '#16704b');
-  bannerFill.addColorStop(1, '#0b3d2e');
-  ctx.fillStyle = bannerFill;
-  ctx.fill();
-  ctx.restore();
-  roundRectPath(ctx, bx, by, bw, bannerH, 36 * s);
-  ctx.lineWidth = 8 * s;
-  ctx.strokeStyle = gold;
-  ctx.stroke();
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  fitText(ctx, CONFIG.title, bw - 80 * s, 112 * s, (px) => `italic 900 ${px}px Georgia, "Times New Roman", serif`);
-  ctx.lineWidth = 6 * s;
-  ctx.strokeStyle = '#7a0010';
-  ctx.strokeText(CONFIG.title, W / 2, by + bannerH * 0.42);
-  ctx.fillStyle = '#f5d061';
-  ctx.fillText(CONFIG.title, W / 2, by + bannerH * 0.42);
-  fitText(ctx, CONFIG.subtitle, bw - 80 * s, 44 * s, (px) => `700 ${px}px system-ui, "Segoe UI", sans-serif`);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(CONFIG.subtitle, W / 2, by + bannerH * 0.8);
-
-  // Holly in the corners
+  // Mistletoe in the top corners
   drawHolly(ctx, b + 40 * s, b + 40 * s, s, false);
   drawHolly(ctx, W - b - 40 * s, b + 40 * s, s, true);
-  drawHolly(ctx, bx + 6 * s, by + 10 * s, s * 0.9, false);
-  drawHolly(ctx, bx + bw - 6 * s, by + 10 * s, s * 0.9, true);
 }
 
 const frameCache = new Map(); // "WxH" -> canvas (one for the screen, one for the 1080x1920 photo)
@@ -498,7 +469,7 @@ function getFrame(W, H) {
 }
 
 // ---------------------------------------------------------------- "Tipsy Tinsel '26" stamp
-// Silver italic wordmark, angled in the bottom-right corner just above the banner. Baked into
+// Silver italic wordmark, angled in the bottom-right corner. Baked into
 // every saved photo (and shown live). Font: Playfair Display Italic (SIL OFL), served with the page.
 const STAMP_TEXT = 'Tipsy Tinsel ’26';
 const STAMP_FAMILY = 'TipsyStamp';
@@ -512,9 +483,8 @@ try {
 function drawStamp(ctx, W, H) {
   const s = W / 1080;
   const b = 54 * s;
-  const bannerTop = H - b - 230 * s - 40 * s;
   const right = W - b - 64 * s;
-  const baseline = bannerTop - 150 * s; // high enough that the angled text clears the banner
+  const baseline = H - b - 165 * s; // the angled text's low left end still clears the bottom border
   const font = (px) => `italic 400 ${px}px ${STAMP_FAMILY}, Georgia, "Times New Roman", serif`;
   const px = fitText(ctx, STAMP_TEXT, 640 * s, 104 * s, font);
   ctx.save();
