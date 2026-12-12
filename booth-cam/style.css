@@ -31,7 +31,8 @@ button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
   background: #000;
 }
 
-#video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+/* Kept full size (just under the canvas, nearly invisible): iPad may stop a 1px or fully hidden video */
+#video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.01; pointer-events: none; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* Small Flip button (mirror the camera), top right inside the frame */
