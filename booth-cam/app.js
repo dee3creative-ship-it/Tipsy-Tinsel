@@ -48,6 +48,7 @@ const CONFIG = {
   victoryMinScore: 0.6,
   countdownFrom: Math.min(10, Math.max(1, Number(params.get('countdown')) || 5)),
   reviewMs: 24000, // time on the QR screen; Done ends it sooner
+  cameraWaitMs: 6000, // how long to wait for the first camera picture before trying again
 };
 const LITE = false;
 
@@ -120,16 +121,54 @@ async function openStream() {
   throw lastErr;
 }
 
+function stopCamera() {
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+  video.srcObject = null;
+}
+
+// Resolves true once the camera is sending a picture, or false after ms. On iPad (above all
+// from the home-screen icon) loadeddata or play() can fail to fire, so this also polls.
+function waitForPicture(ms) {
+  return new Promise((resolve) => {
+    let done = false;
+    const hasPicture = () => video.readyState >= 2 && video.videoWidth > 0;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      clearInterval(poll);
+      video.removeEventListener('loadeddata', check);
+      video.removeEventListener('playing', check);
+      resolve(ok);
+    };
+    const check = () => { if (hasPicture()) finish(true); };
+    video.addEventListener('loadeddata', check);
+    video.addEventListener('playing', check);
+    const poll = setInterval(check, 200);
+    const timer = setTimeout(() => finish(hasPicture()), ms);
+    check();
+  });
+}
+
 async function startCamera() {
   if (TEST_MODE) return useTestPicture();
-  if (stream) stream.getTracks().forEach((t) => t.stop());
-  stream = await openStream();
-  video.srcObject = stream;
-  await new Promise((resolve) => {
-    if (video.readyState >= 2) resolve();
-    else video.addEventListener('loadeddata', resolve, { once: true });
-  });
-  await video.play();
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    stopCamera();
+    stream = await openStream();
+    video.muted = true;
+    video.setAttribute('playsinline', '');
+    video.srcObject = stream;
+    // Don't wait on play(): on iPad its promise can hang. waitForPicture decides.
+    try {
+      const p = video.play();
+      if (p && p.catch) p.catch((err) => console.warn('video.play()', err));
+    } catch (err) { console.warn('video.play()', err); }
+    if (await waitForPicture(CONFIG.cameraWaitMs)) return;
+    console.warn(`Camera sent no picture (try ${attempt})`);
+  }
+  stopCamera();
+  throw Object.assign(new Error('no picture from the camera'), { name: 'NoPicture' });
 }
 
 function cameraLive() {
@@ -1162,9 +1201,13 @@ async function begin() {
     console.error('Camera failed', err);
     started = false;
     startBtn.disabled = false;
-    startNote.textContent = err.name === 'NotAllowedError'
-      ? 'The camera is blocked. In Settings > Apps > Safari > Camera, choose Ask or Allow, then reload this page.'
-      : `The camera didn't start (${err.name || err.message}). Close other camera apps, then tap Start again.`;
+    if (err.name === 'NotAllowedError') {
+      startNote.textContent = 'The camera is blocked. In Settings > Apps > Safari > Camera, choose Ask or Allow, then reload this page.';
+    } else if (err.name === 'NoPicture') {
+      startNote.textContent = 'The camera turned on but sent no picture. Tap Start again. If it happens again, swipe the booth closed and open it again.';
+    } else {
+      startNote.textContent = `The camera didn't start (${err.name || err.message}). Close other camera apps, then tap Start again.`;
+    }
     return;
   }
   startEl.hidden = true;
